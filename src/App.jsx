@@ -21,7 +21,7 @@ import UpdateEvents from "./page/Manage/update_events";
 import FindEnrollment from "./page/Forms/findenrollment";
 import ManageEnrollmentPage from "./page/Manage/manageEnrollment";
 import Profile from "./page/profile";
-import ListEvaluations from "./components/Forms/evaluations/ListEvaluations";
+import List_Evaluation from "./components/Forms/evaluations/Listevaluations.jsx";
 import Evaluation_form from "./components/Forms/evaluations/evaluations";
 import ForgetPassword from "./components/forgetpass";
 import ChangePassword from "./components/profile/change_pass";
