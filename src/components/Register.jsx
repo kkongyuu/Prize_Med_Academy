@@ -1,14 +1,31 @@
 import React, { useState } from "react";
-import { User, Mail, Lock, Calendar, UserPlus } from "lucide-react";
+import {
+  User,
+  Mail,
+  Lock,
+  Calendar,
+  UserPlus,
+  Phone,
+  CreditCard,
+} from "lucide-react";
+import { register } from "../function/user";
+// 1. นำเข้า Swal จาก sweetalert2
+import Swal from "sweetalert2";
 
 function Register_component() {
   const [formData, setFormData] = useState({
-    username: "",
     email: "",
+    first_name: "",
+    last_name: "",
+    phonenumber: "",
+    email_address: "",
     password: "",
     confirmPassword: "",
     birthday: "",
   });
+
+  // เพิ่ม State สำหรับจัดการสถานะ Loading เพื่อควบคุมปุ่มกด
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -16,16 +33,75 @@ function Register_component() {
 
   const handleRegister = async (e) => {
     e.preventDefault();
+
+    // 1. ตรวจสอบกรณีรหัสผ่านไม่ตรงกัน
     if (formData.password !== formData.confirmPassword) {
-      alert("รหัสผ่านไม่ตรงกัน");
+      Swal.fire({
+        icon: "warning",
+        title: "ตรวจสอบข้อมูล",
+        text: "รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน!",
+        confirmButtonColor: "#db2777", // สีชมพูข้ม (Tailwind: pink-600)
+      });
       return;
     }
-    console.log("Registering with:", formData);
+
+    // เริ่มต้นกระบวนการ Register
+    setIsLoading(true);
+
+    // 2. แสดงแจ้งเตือนกำลังโหลด (Loading) ระหว่างรอ API
+    Swal.fire({
+      title: "กำลังประมวลผล",
+      text: "ระบบกำลังสร้างบัญชีของคุณ กรุณารอซักครู่...",
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading(); // แสดง Spinner หมุนๆ
+      },
+    });
+
+    try {
+      const response = await register(formData);
+
+      // 3. แจ้งเตือนเมื่อสมัครสมาชิกสำเร็จ
+      Swal.fire({
+        icon: "success",
+        title: "ลงทะเบียนสำเร็จ!",
+        text: "ยินดีต้อนรับเข้าสู่ Prize Med Academy",
+        confirmButtonColor: "#db2777",
+        timer: 3000, // ปิดอัตโนมัติใน 3 วินาที
+        timerProgressBar: true,
+      });
+
+      // ตัวอย่างเพิ่มเติม: เคลียร์ค่าในฟอร์มหลังจากสมัครเสร็จ (เลือกเปิดใช้งานตามเหมาะสม)
+      /* 
+      setFormData({
+        email: "", first_name: "", last_name: "", phonenumber: "",
+        email_address: "", password: "", confirmPassword: "", birthday: ""
+      });
+      e.target.reset(); 
+      */
+    } catch (err) {
+      console.error("Error registering user:", err);
+
+      // ดึงข้อความ Error จาก Backend (ถ้ามี) หรือใช้ข้อความ Default
+      const errorMessage =
+        err.response?.data?.message ||
+        "เกิดข้อผิดพลาดในการลงทะเบียน กรุณาลองใหม่อีกครั้ง";
+
+      // 4. แจ้งเตือนเมื่อเกิดข้อผิดพลาด (Error)
+      Swal.fire({
+        icon: "error",
+        title: "ลงทะเบียนไม่สำเร็จ",
+        text: errorMessage,
+        confirmButtonColor: "#db2777",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 via-white to-pink-100 p-6">
-      <div className="max-w-lg w-full bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl border border-white p-8 md:p-10 transition-all">
+      <div className="max-w-2xl w-full bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl border border-white p-8 md:p-10 transition-all my-8">
         {/* Header Section */}
         <div className="text-center mb-8">
           <h1 className="text-3xl font-extrabold bg-gradient-to-r from-pink-600 to-rose-500 bg-clip-text text-transparent">
@@ -39,24 +115,26 @@ function Register_component() {
         {/* Registration Form */}
         <form
           onSubmit={handleRegister}
-          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          className="grid grid-cols-1 md:grid-cols-2 gap-5"
         >
-          {/* Username - Full Width */}
+          {/* Email - Full Width */}
           <div className="md:col-span-2 space-y-1">
             <label className="text-sm font-semibold text-gray-600 ml-1">
-              ชื่อผู้ใช้งาน
+              อีเมล
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
                 <User size={18} />
               </div>
               <input
-                name="username"
-                type="text"
+                name="email"
+                type="email"
+                value={formData.email}
                 onChange={handleChange}
                 className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
-                placeholder="Username"
+                placeholder="อีเมล"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
@@ -73,10 +151,12 @@ function Register_component() {
               <input
                 name="password"
                 type="password"
+                value={formData.password}
                 onChange={handleChange}
                 className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
                 placeholder="••••••••"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
@@ -93,16 +173,85 @@ function Register_component() {
               <input
                 name="confirmPassword"
                 type="password"
+                value={formData.confirmPassword}
                 onChange={handleChange}
                 className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
                 placeholder="••••••••"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
 
-          {/* Birthday - Full Width */}
-          <div className="md:col-span-2 space-y-1">
+          {/* Firstname */}
+          <div className="space-y-1">
+            <label className="text-sm font-semibold text-gray-600 ml-1">
+              ชื่อจริง
+            </label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+                <CreditCard size={18} />
+              </div>
+              <input
+                name="first_name"
+                type="text"
+                value={formData.first_name}
+                onChange={handleChange}
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                placeholder="ชื่อจริง"
+                required
+                disabled={isLoading}
+              />
+            </div>
+          </div>
+
+          {/* Lastname */}
+          <div className="space-y-1">
+            <label className="text-sm font-semibold text-gray-600 ml-1">
+              นามสกุล
+            </label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+                <CreditCard size={18} />
+              </div>
+              <input
+                name="last_name"
+                type="text"
+                value={formData.last_name}
+                onChange={handleChange}
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                placeholder="นามสกุล"
+                required
+                disabled={isLoading}
+              />
+            </div>
+          </div>
+
+          {/* Phone Number */}
+          <div className="space-y-1">
+            <label className="text-sm font-semibold text-gray-600 ml-1">
+              เบอร์โทรศัพท์
+            </label>
+            <div className="relative group">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+                <Phone size={18} />
+              </div>
+              <input
+                name="phonenumber"
+                type="tel"
+                pattern="[0-9]{9,10}"
+                value={formData.phonenumber}
+                onChange={handleChange}
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                placeholder="08X-XXX-XXXX"
+                required
+                disabled={isLoading}
+              />
+            </div>
+          </div>
+
+          {/* Birthday */}
+          <div className="space-y-1">
             <label className="text-sm font-semibold text-gray-600 ml-1">
               วันเกิด
             </label>
@@ -113,9 +262,11 @@ function Register_component() {
               <input
                 name="birthday"
                 type="date"
+                value={formData.birthday}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all text-gray-500"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
@@ -130,12 +281,14 @@ function Register_component() {
                 <Mail size={18} />
               </div>
               <input
-                name="email"
+                name="email_address"
                 type="email"
+                value={formData.email_address}
                 onChange={handleChange}
                 className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
                 placeholder="example@mail.com"
                 required
+                disabled={isLoading}
               />
             </div>
           </div>
@@ -144,10 +297,12 @@ function Register_component() {
           <div className="md:col-span-2 pt-4">
             <button
               type="submit"
-              className="w-full py-4 bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-2xl font-bold shadow-lg shadow-pink-200 hover:shadow-pink-300 hover:translate-y-[-2px] active:translate-y-[0px] transition-all flex items-center justify-center gap-2 group"
+              disabled={isLoading}
+              className={`w-full py-4 bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-2xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer 
+                ${isLoading ? "opacity-70 cursor-not-allowed" : "shadow-pink-200 hover:shadow-pink-300 hover:translate-y-[-2px] active:translate-y-[0px]"}`}
             >
               <UserPlus size={20} />
-              <span>ลงทะเบียนใช้งาน</span>
+              <span>{isLoading ? "กำลังประมวลผล..." : "ลงทะเบียนใช้งาน"}</span>
             </button>
           </div>
         </form>

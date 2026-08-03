@@ -5,7 +5,17 @@
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/logoNOBG.png" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prize med academy</title>
+  <title>Prize Med Academy</title>
+  <script>
+    (function () {
+      try {
+        const theme = localStorage.getItem('theme') || 'dark';
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+  </script>
 </head>
 
 <body>

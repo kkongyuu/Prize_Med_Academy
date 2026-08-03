@@ -1,4 +1,4 @@
-import Update_Event from "../../components/Manage/update_Event";
+import Update_Event from "../../components/Manage/enrollments/update_Event";
 
 function AddEvents() {
   return (

@@ -1,10 +1,10 @@
-import api from "./api";
+import { api } from "./api";
 import { encryptStorage } from "../utils/storage";
 
-export const loginAdmin = async (username, password) => {
+export const loginAdmin = async (email, password) => {
   try {
     const response = await api.post("/loginAdmin", {
-      username,
+      email,
       password,
     });
 
@@ -24,7 +24,6 @@ export const loginAdmin = async (username, password) => {
 
 export const refreshToken = async () => {
   try {
-
     const response = await api.get("/refreshTokenAdmin");
 
     return response.data;
@@ -33,3 +32,4 @@ export const refreshToken = async () => {
     throw error;
   }
 };
+

@@ -1,11 +1,6 @@
-import api from "./api";
+import { api } from "./api";
 import { encryptStorage } from "../utils/storage";
-
-const getAuthHeader = () => ({
-  headers: {
-    Authorization: `Bearer ${encryptStorage.getItem("accessToken")}`,
-  },
-});
+import { getAuthHeader, withAuthRetry } from "../context/auth";
 
 export const refreshAccessToken = async () => {
   try {
@@ -41,27 +36,7 @@ export const getEvent = async () => {
   }
 };
 
-// ฟังก์ชันช่วยในการเรียก API ที่ต้องการ Authentication
-const withAuthRetry = async (apiCall) => {
-  try {
-    return await apiCall();
-  } catch (error) {
-    // ถ้าเจอ 403 (Forbidden) ให้พยายาม Refresh Token
-    if (error.response?.status === 403) {
-      console.log("Token expired, attempting refresh...");
-      try {
-        await refreshAccessToken(); // ขอ Token ใหม่และเซฟลง storage
-        return await apiCall(); // ยิงคำสั่งเดิมซ้ำอีกครั้ง
-      } catch (refreshError) {
-        throw refreshError; // ถ้า Refresh ไม่ผ่าน ให้เด้งไปหน้า Login (ตาม logic ใน refreshAccessToken)
-      }
-    }
-    throw error;
-  }
-};
-
 // --- ปรับวิธีเรียกใช้ใน Export Functions ---
-
 export const createEvent = async (eventData) => {
   return withAuthRetry(() =>
     api.post("/createEvent", eventData, getAuthHeader()),
@@ -90,4 +65,60 @@ export const updateEnrollmentStatus = async (data) => {
   return withAuthRetry(() =>
     api.post("/updateEnrollmentPayment", data, getAuthHeader()),
   );
+};
+
+export const createEvaluation = async (evaluationData) => {
+  return withAuthRetry(() =>
+    api.post("/Create_Evaluation", evaluationData, getAuthHeader()),
+  );
+};
+
+export const getEvaluation = async () => {
+  return withAuthRetry(() => api.get(`/get_Evaluations`, getAuthHeader()));
+};
+
+export const DeleteEvaluation = async (id) => {
+  console.log("Deleting evaluation with ID:", id);
+  return withAuthRetry(() =>
+    api.post("/Delete_Evaluation", { evaluation_id: id }, getAuthHeader()),
+  );
+};
+
+export const EditEvaluation = async (evaluationData) => {
+  return withAuthRetry(() =>
+    api.post("/Update_Evaluation", evaluationData, getAuthHeader()),
+  );
+};
+
+export const collectEvaluation = async (evaluationData) => {
+  return withAuthRetry(() =>
+    api.post("/collect_Evaluation", evaluationData, getAuthHeader()),
+  );
+};
+
+export const getEvaluationResults = async (payload) => {
+  return withAuthRetry(() =>
+    api.post(`/get_Evaluation_Results`, payload, getAuthHeader()),
+  );
+};
+
+export const sendInviteEmail = async (event_data, emails) => {
+  const payload = {
+    event_data,
+    emails,
+  };
+
+  try {
+    const response = await withAuthRetry(() =>
+      api.post("/sendInviteEmail", payload, getAuthHeader()),
+    );
+    return response.data;
+  } catch (error) {
+    console.error(
+      "sendInviteEmail Error:",
+      error.response?.data || error.message,
+    );
+    // โยน error ต่อให้ผู้เรียกจัดการ (เช่นแสดง Swal)
+    throw error;
+  }
 };

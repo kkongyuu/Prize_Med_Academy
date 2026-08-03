@@ -1,6 +1,7 @@
 import "./App.css";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { PrivateRoute } from "./function/auth.jsx";
+import { AuthProvider } from "./context/AuthContext.jsx";
 
 // ===== component =====
 import Navbar from "./components/Navbar";
@@ -14,38 +15,185 @@ import HomeFrom from "./page/Forms/form_page";
 import Regis_Forms from "./page/Forms/regis_forms";
 import ManagePage from "./page/Manage/manage";
 import AddEvents from "./page/Manage/add_event";
+import Add_evaluation from "./components/Manage/evaluations/add_evaluation";
+import Edit_evaluation from "./components/Manage/evaluations/edit_evaluation";
 import UpdateEvents from "./page/Manage/update_events";
 import FindEnrollment from "./page/Forms/findenrollment";
 import ManageEnrollmentPage from "./page/Manage/manageEnrollment";
+import Profile from "./page/profile";
+import ListEvaluations from "./components/Forms/evaluations/ListEvaluations";
+import Evaluation_form from "./components/Forms/evaluations/evaluations";
+import ForgetPassword from "./components/forgetpass";
+import ChangePassword from "./components/profile/change_pass";
+import Promote_page from "./components/manage/promote/promote_page";
+import Send_Certificate from "./components/Manage/promote/send_certificate";
+
+// ==== wrapper ===
+import PublicRoute from "./warppers/PubilcRoute.jsx";
+import UserRoute from "./warppers/UserRoutes.jsx";
+import AdminRoute from "./warppers/adminRoute.jsx";
 
 function App() {
   return (
-    <BrowserRouter>
-      {/* <Banner /> */}
-      <Navbar />
+    <AuthProvider>
+      <BrowserRouter>
+        {/* <Banner /> */}
+        <Navbar />
 
-      <Routes>
-        {/* <Route path="/" element={<Home />} /> */}
+        <Routes>
+          {/* <Route path="/" element={<Home />} /> */}
 
-        <Route path="/" element={<HomeFrom />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/regis_forms" element={<Regis_Forms />} />
-        <Route path="/find_enroll" element={<FindEnrollment />} />
+          <Route path="/" element={<HomeFrom />} />
+          <Route
+            path="/register"
+            element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/forgetpassword"
+            element={
+              <PublicRoute>
+                <ForgetPassword />
+              </PublicRoute>
+            }
+          />
+          {/* หน้าที่ใครก็เข้าได้ */}
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Login />
+              </PublicRoute>
+            }
+          />
 
-        {/* หน้าที่ใครก็เข้าได้ */}
-        <Route path="/login" element={<Login />} />
-        {/* กลุ่มหน้าที่ต้อง Login ก่อนเท่านั้น (Protected Routes) */}
-        <Route element={<PrivateRoute />}>
-          <Route path="/manage" element={<ManagePage />} />
-          <Route path="/manage/add_event" element={<AddEvents />} />
-          <Route path="/manage/update_event" element={<UpdateEvents />} />
+          <Route
+            path="/regis_forms"
+            element={
+              <UserRoute>
+                <Regis_Forms />
+              </UserRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <UserRoute>
+                <Profile />
+              </UserRoute>
+            }
+          />
+          <Route
+            path="/Changepassword"
+            element={
+              <UserRoute>
+                <ChangePassword />
+              </UserRoute>
+            }
+          />
+
+          <Route
+            path="/find_enroll"
+            element={
+              <UserRoute>
+                <FindEnrollment />
+              </UserRoute>
+            }
+          />
+
+          {/* กลุ่มหน้าที่ต้อง Login ก่อนเท่านั้น (Protected Routes) */}
+          {/* <Route element={<PrivateRoute />}> */}
+          <Route
+            path="/manage"
+            element={
+              <AdminRoute>
+                <ManagePage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/manage/add_event"
+            element={
+              <AdminRoute>
+                <AddEvents />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/manage/update_event"
+            element={
+              <AdminRoute>
+                <UpdateEvents />
+              </AdminRoute>
+            }
+          />
           <Route
             path="/manage/manage_enrollment"
-            element={<ManageEnrollmentPage />}
+            element={
+              <AdminRoute>
+                <ManageEnrollmentPage />
+              </AdminRoute>
+            }
           />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+          <Route
+            path="/manage/add_evaluation"
+            element={
+              <AdminRoute>
+                <Add_evaluation />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/manage/edit_evaluation"
+            element={
+              <AdminRoute>
+                <Edit_evaluation />
+              </AdminRoute>
+            }
+          />
+
+          {/* ============== Route Evaluations ============== */}
+          <Route
+            path="/ListEvaluations"
+            element={
+              <UserRoute>
+                <ListEvaluations />
+              </UserRoute>
+            }
+          />
+          <Route
+            path="/Form_evaluation"
+            element={
+              <UserRoute>
+                <Evaluation_form />
+              </UserRoute>
+            }
+          />
+
+          {/* ============== Route Promote ============== */}
+          <Route
+            path="/promote/:eventId"
+            element={
+              <UserRoute>
+                <Promote_page />
+              </UserRoute>
+            }
+          />
+          <Route
+            path="/certificate/:eventId"
+            element={
+              <UserRoute>
+                <Send_Certificate />
+              </UserRoute>
+            }
+          />
+          {/* </Route> */}
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

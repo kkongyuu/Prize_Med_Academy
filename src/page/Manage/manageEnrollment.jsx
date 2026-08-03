@@ -1,4 +1,4 @@
-import ManageEnrollment from "../../components/Manage/manageEnrollment";
+import ManageEnrollment from "../../components/Manage/enrollments/manageEnrollment";
 
 function ManageEnrollmentPage() {
   return (

@@ -1,4 +1,4 @@
-import Login_component from "../components/Manage/Login";
+import Login_component from "../components/login";
 
 function login() {
   return (
