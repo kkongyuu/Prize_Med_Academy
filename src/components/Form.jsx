@@ -18,6 +18,8 @@ import {
 const HomeFrom = () => {
   const navigate = useNavigate();
   const [dataEvent, setDataEvent] = useState([]);
+  const [isLoading, setIsLoading] = useState(true); // ⭐ สถานะกำลังโหลดข้อมูล
+  const [fetchError, setFetchError] = useState(false); // ⭐ สถานะดึงข้อมูลไม่สำเร็จ
   const { user, enroll = [] } = useAuth(); // ป้องกันการเกิด error หาก enroll เป็น undefined
   const [isModalOpen, setIsModalOpen] = useState(false); // State สำหรับควบคุมการเปิด/ปิด Popup
   const [activeTab, setActiveTab] = useState("all"); // State สำหรับควบคุม Tab ที่กำลังเปิดดู
@@ -25,14 +27,24 @@ const HomeFrom = () => {
   useEffect(() => {
     const fetchEvents = async () => {
       console.log("Fetching enroll:", enroll);
+      setIsLoading(true);
+      setFetchError(false);
       try {
         const events = await getEvent();
         if (events.success && events.data) {
           setDataEvent(events.data);
           console.log("Fetched events:", events.data);
+        } else {
+          // ⭐ API ตอบมาแต่ไม่สำเร็จ หรือไม่มี data
+          setDataEvent([]);
+          setFetchError(true);
         }
       } catch (error) {
         console.error("Failed to fetch events:", error);
+        setDataEvent([]);
+        setFetchError(true); // ⭐ ดึงข้อมูลไม่ได้ (network/server error)
+      } finally {
+        setIsLoading(false); // ⭐ ไม่ว่าจะสำเร็จหรือพัง ก็ถือว่าโหลดเสร็จแล้ว
       }
     };
     fetchEvents();
@@ -504,7 +516,6 @@ const HomeFrom = () => {
                       </div>
 
                       {/* Price อัตราค่าลงทะเบียน */}
-                      {/* Price อัตราค่าลงทะเบียน */}
                       <div className="flex items-start text-gray-600 dark:text-gray-300 text-sm pt-2">
                         <div className="w-8 h-8 rounded-full bg-[#fdf8e6] dark:bg-zinc-800 flex items-center justify-center mr-3 shrink-0 transition-colors">
                           <svg
@@ -588,13 +599,29 @@ const HomeFrom = () => {
                 </div>
               );
             })
-          ) : (
+          ) : isLoading ? (
             /* Loading State */
             <div className="col-span-full flex flex-col items-center py-20 bg-white dark:bg-zinc-900 rounded-3xl border-2 border-dashed border-[#DBBD40]/30 dark:border-white/10 transition-colors">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#AA832D] dark:border-[#DFAE25] mb-4"></div>
               <p className="text-gray-400 dark:text-gray-500 font-medium">
                 กำลังเตรียมข้อมูลกิจกรรม...
               </p>
+            </div>
+          ) : (
+            /* ⭐ Empty / Error State — โหลดเสร็จแล้วแต่ไม่มีข้อมูล หรือดึงข้อมูลไม่สำเร็จ */
+            <div className="col-span-full flex flex-col items-center py-20 bg-white dark:bg-zinc-900 rounded-3xl border-2 border-dashed border-[#DBBD40]/30 dark:border-white/10 transition-colors">
+              <Calendar
+                size={44}
+                className="text-gray-300 dark:text-zinc-700 mb-4"
+              />
+              <p className="text-gray-500 dark:text-gray-400 font-semibold">
+                ยังไม่มีโครงการ
+              </p>
+              {fetchError && (
+                <p className="text-xs text-gray-400 dark:text-gray-600 mt-1">
+                  ไม่สามารถโหลดข้อมูลได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง
+                </p>
+              )}
             </div>
           )}
         </div>

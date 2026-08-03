@@ -100,14 +100,14 @@ function Register_component() {
   };
 
   return (
-    <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 via-white to-pink-100 p-6">
-      <div className="max-w-2xl w-full bg-white/80 backdrop-blur-md rounded-3xl shadow-2xl border border-white p-8 md:p-10 transition-all my-8">
+    <section className="min-h-screen flex items-center justify-center bg-gradient-to-br from-pink-50 via-white to-pink-100 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 p-6 transition-colors duration-300">
+      <div className="max-w-2xl w-full bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md rounded-3xl shadow-2xl border border-white dark:border-zinc-800 p-8 md:p-10 transition-all my-8">
         {/* Header Section */}
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold bg-gradient-to-r from-pink-600 to-rose-500 bg-clip-text text-transparent">
+          <h1 className="text-3xl font-extrabold bg-gradient-to-r from-pink-600 to-rose-500 dark:from-pink-400 dark:to-rose-400 bg-clip-text text-transparent">
             สร้างบัญชีใหม่
           </h1>
-          <p className="text-gray-400 mt-2">
+          <p className="text-gray-400 dark:text-zinc-500 mt-2">
             เข้าร่วม Prize Med Academy เพื่อเริ่มต้นใช้งาน
           </p>
         </div>
@@ -119,11 +119,11 @@ function Register_component() {
         >
           {/* Email - Full Width */}
           <div className="md:col-span-2 space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               อีเมล
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <User size={18} />
               </div>
               <input
@@ -131,7 +131,7 @@ function Register_component() {
                 type="email"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="อีเมล"
                 required
                 disabled={isLoading}
@@ -141,11 +141,11 @@ function Register_component() {
 
           {/* Password */}
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               รหัสผ่าน
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <Lock size={18} />
               </div>
               <input
@@ -153,7 +153,7 @@ function Register_component() {
                 type="password"
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="••••••••"
                 required
                 disabled={isLoading}
@@ -163,11 +163,11 @@ function Register_component() {
 
           {/* Confirm Password */}
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               ยืนยันรหัสผ่าน
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <Lock size={18} />
               </div>
               <input
@@ -175,7 +175,7 @@ function Register_component() {
                 type="password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="••••••••"
                 required
                 disabled={isLoading}
@@ -185,11 +185,11 @@ function Register_component() {
 
           {/* Firstname */}
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               ชื่อจริง
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <CreditCard size={18} />
               </div>
               <input
@@ -197,7 +197,7 @@ function Register_component() {
                 type="text"
                 value={formData.first_name}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="ชื่อจริง"
                 required
                 disabled={isLoading}
@@ -207,11 +207,11 @@ function Register_component() {
 
           {/* Lastname */}
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               นามสกุล
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <CreditCard size={18} />
               </div>
               <input
@@ -219,7 +219,7 @@ function Register_component() {
                 type="text"
                 value={formData.last_name}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="นามสกุล"
                 required
                 disabled={isLoading}
@@ -229,11 +229,11 @@ function Register_component() {
 
           {/* Phone Number */}
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               เบอร์โทรศัพท์
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <Phone size={18} />
               </div>
               <input
@@ -242,7 +242,7 @@ function Register_component() {
                 pattern="[0-9]{9,10}"
                 value={formData.phonenumber}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="08X-XXX-XXXX"
                 required
                 disabled={isLoading}
@@ -252,11 +252,11 @@ function Register_component() {
 
           {/* Birthday */}
           <div className="space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               วันเกิด
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <Calendar size={18} />
               </div>
               <input
@@ -264,7 +264,7 @@ function Register_component() {
                 type="date"
                 value={formData.birthday}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all text-gray-500"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-500 dark:text-zinc-400 dark:[color-scheme:dark]"
                 required
                 disabled={isLoading}
               />
@@ -273,11 +273,11 @@ function Register_component() {
 
           {/* Email - Full Width */}
           <div className="md:col-span-2 space-y-1">
-            <label className="text-sm font-semibold text-gray-600 ml-1">
+            <label className="text-sm font-semibold text-gray-600 dark:text-zinc-300 ml-1">
               อีเมล
             </label>
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 group-focus-within:text-pink-500 transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-gray-400 dark:text-zinc-500 group-focus-within:text-pink-500 dark:group-focus-within:text-pink-400 transition-colors">
                 <Mail size={18} />
               </div>
               <input
@@ -285,7 +285,7 @@ function Register_component() {
                 type="email"
                 value={formData.email_address}
                 onChange={handleChange}
-                className="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl focus:ring-4 focus:ring-pink-500/10 focus:border-pink-500 outline-none transition-all"
+                className="w-full pl-11 pr-4 py-3 bg-gray-50 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-2xl focus:ring-4 focus:ring-pink-500/10 dark:focus:ring-pink-500/20 focus:border-pink-500 outline-none transition-all text-gray-900 dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500"
                 placeholder="example@mail.com"
                 required
                 disabled={isLoading}
@@ -298,8 +298,8 @@ function Register_component() {
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full py-4 bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-2xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer 
-                ${isLoading ? "opacity-70 cursor-not-allowed" : "shadow-pink-200 hover:shadow-pink-300 hover:translate-y-[-2px] active:translate-y-[0px]"}`}
+              className={`w-full py-4 bg-gradient-to-r from-pink-600 to-rose-500 dark:from-pink-500 dark:to-rose-500 text-white rounded-2xl font-bold shadow-lg transition-all flex items-center justify-center gap-2 group cursor-pointer 
+                ${isLoading ? "opacity-70 cursor-not-allowed" : "shadow-pink-200 dark:shadow-pink-950/50 hover:shadow-pink-300 dark:hover:shadow-pink-900/50 hover:translate-y-[-2px] active:translate-y-[0px]"}`}
             >
               <UserPlus size={20} />
               <span>{isLoading ? "กำลังประมวลผล..." : "ลงทะเบียนใช้งาน"}</span>
@@ -309,11 +309,11 @@ function Register_component() {
 
         {/* Footer */}
         <div className="mt-8 text-center">
-          <p className="text-gray-500 text-sm">
+          <p className="text-gray-500 dark:text-zinc-400 text-sm">
             มีบัญชีอยู่แล้ว?{" "}
             <a
               href="/login"
-              className="text-pink-600 font-bold hover:underline"
+              className="text-pink-600 dark:text-pink-400 font-bold hover:underline"
             >
               เข้าสู่ระบบ
             </a>
