@@ -25,7 +25,7 @@ import List_Evaluation from "./components/Forms/evaluations/Listevaluations.jsx"
 import Evaluation_form from "./components/Forms/evaluations/evaluations";
 import ForgetPassword from "./components/forgetpass";
 import ChangePassword from "./components/profile/change_pass";
-import Promote_page from "./components/manage/promote/promote_page";
+import Promote_page from "./components/Manage/promote/promote_page";
 import Send_Certificate from "./components/Manage/promote/send_certificate";
 
 // ==== wrapper ===
