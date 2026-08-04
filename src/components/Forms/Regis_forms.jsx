@@ -7,6 +7,7 @@ import { createEnrollment } from "../../function/enrollment";
 import { useAuth } from "../../context/AuthContext";
 
 function Regis_Forms() {
+  const navigate = useNavigate();
   const location = useLocation();
   const { form: items } = location.state || {};
   const { user } = useAuth();
@@ -102,6 +103,7 @@ function Regis_Forms() {
           text: result.message || "ระบบได้รับข้อมูลการสมัครของคุณเรียบร้อยแล้ว",
           confirmButtonColor: "#2C2D6D",
         });
+        navigate("/"); // เด้งกลับหน้าแรกหลังผู้ใช้กดปิด popup สำเร็จ
       }
     } catch (error) {
       console.error("Submit Error:", error);

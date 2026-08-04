@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   User,
   Mail,
@@ -13,6 +14,8 @@ import { register } from "../function/user";
 import Swal from "sweetalert2";
 
 function Register_component() {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     email: "",
     first_name: "",
@@ -61,7 +64,7 @@ function Register_component() {
     try {
       const response = await register(formData);
 
-      // 3. แจ้งเตือนเมื่อสมัครสมาชิกสำเร็จ
+      // 3. แจ้งเตือนเมื่อสมัครสมาชิกสำเร็จ แล้วเด้งไปหน้า login
       Swal.fire({
         icon: "success",
         title: "ลงทะเบียนสำเร็จ!",
@@ -69,6 +72,9 @@ function Register_component() {
         confirmButtonColor: "#db2777",
         timer: 3000, // ปิดอัตโนมัติใน 3 วินาที
         timerProgressBar: true,
+      }).then(() => {
+        // ไปหน้า login หลัง popup ปิด (ไม่ว่าจะกดปิดเองหรือ timer หมด)
+        navigate("/login");
       });
 
       // ตัวอย่างเพิ่มเติม: เคลียร์ค่าในฟอร์มหลังจากสมัครเสร็จ (เลือกเปิดใช้งานตามเหมาะสม)

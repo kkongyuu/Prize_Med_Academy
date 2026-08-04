@@ -5,18 +5,31 @@ import template from "../../../assets/template/template.png";
 import SarabunRegular from "../../../assets/template/fonts/Sarabun-Regular.ttf";
 import SarabunSemiBold from "../../../assets/template/fonts/Sarabun-SemiBold.ttf";
 import SarabunBold from "../../../assets/template/fonts/Sarabun-Bold.ttf";
-// สมมติฟังก์ชันยิง API สำหรับส่งใบ Certificate (ปรับ path/ชื่อฟังก์ชันตามจริงของคุณ)
-// import { sendCertificate } from "../../../function/event";
+// สมมติฟังก์ชันยิง API สำหรับส่ง/สร้างใบ Certificate (ปรับ path/ชื่อฟังก์ชันตามจริงของคุณ)
+// import { sendCertificate, createCertificate } from "../../../function/event";
+import {
+  createUrlTemplate,
+  getTemplate,
+  enrollmentEvent_id,
+  createCertificate,
+} from "../../../function/certificate";
 
-// ===== รายการเทมเพลต Certificate =====
-// ตอนนี้มีเทมเพลตเดียว (ใช้รูปจริงจาก assets) โครงสร้างเป็น array ไว้เผื่อเพิ่มเทมเพลตอื่นในอนาคต
-const CERTIFICATE_TEMPLATES = [
+// ===== เทมเพลตสำรอง (fallback) กรณีดึงจาก API ไม่ได้ หรือยังไม่มีเทมเพลตใน database เลย =====
+const DEFAULT_TEMPLATES = [
   {
     id: "default",
     name: "เทมเพลตมาตรฐาน",
     image: template,
   },
 ];
+
+// ⭐ แปลงข้อมูล template ที่ได้จาก API (imageUrl, name, id, orderIndex, ...)
+// ให้ตรงกับ shape ที่ UI ใช้อยู่ ({ id, name, image })
+const mapApiTemplate = (tpl) => ({
+  id: tpl.id,
+  name: tpl.name,
+  image: tpl.imageUrl,
+});
 
 // ฟอนต์ Sarabun สำหรับข้อความบนใบ Certificate โดยเฉพาะ (แยกจากฟอนต์หลักของเว็บ)
 // weight 400 = Regular, 600 = SemiBold, 700 = Bold
@@ -41,6 +54,15 @@ const CERT_FONT_FACE = `
   }
 `;
 
+// แปลงไฟล์รูปเป็น base64 data URL (ใช้ตอนอัปโหลดเทมเพลตใหม่)
+const fileToBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 function Send_Certificate() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -48,16 +70,23 @@ function Send_Certificate() {
   // รับข้อมูลโครงการที่ส่งมาทาง state (จากหน้า list)
   const event = location.state?.event || null;
 
+  // รายการเทมเพลตทั้งหมด (โหลดจาก API ตอน mount + ที่อัปโหลดเพิ่มระหว่างใช้งาน)
+  const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
   const [selectedTemplateId, setSelectedTemplateId] = useState(
-    CERTIFICATE_TEMPLATES[0].id,
+    DEFAULT_TEMPLATES[0].id,
   );
+  const [loadingTemplates, setLoadingTemplates] = useState(true); // ⭐ สถานะกำลังโหลดรายการเทมเพลตจาก API
   const selectedTemplate =
-    CERTIFICATE_TEMPLATES.find((t) => t.id === selectedTemplateId) ||
-    CERTIFICATE_TEMPLATES[0];
+    templates.find((t) => t.id === selectedTemplateId) || templates[0];
 
+  // ⭐ emails ตอนนี้เป็น array ของ object { email, certificate }
+  // certificate !== null -> แสดง badge เป็นสีทึบ (มีใบ certificate แล้ว)
   const [emails, setEmails] = useState([]);
   const [inputEmail, setInputEmail] = useState("");
   const [sending, setSending] = useState(false);
+  const [creating, setCreating] = useState(false); // ⭐ สถานะกำลังสร้างใบ certificate
+  const [addingTemplate, setAddingTemplate] = useState(false); // ⭐ สถานะกำลังอัปโหลดเทมเพลตใหม่
+  const [loadingEnrollments, setLoadingEnrollments] = useState(true); // ⭐ สถานะกำลังโหลดรายชื่อผู้เข้าร่วม/อีเมล
   const addTemplateInputRef = useRef(null);
 
   // ===== ข้อมูลที่จะพิมพ์ลงบนใบ Certificate =====
@@ -74,6 +103,75 @@ function Send_Certificate() {
   const isValidEmail = (email) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
+  // ⭐ โหลดรายการเทมเพลตจริงจาก API + รายชื่อผู้เข้าร่วม (อีเมล) ตอนเข้าหน้า
+  useEffect(() => {
+    const fetchTemplates = async () => {
+      setLoadingTemplates(true);
+      try {
+        const templatesData = await getTemplate();
+        const fetched = Array.isArray(templatesData?.templates)
+          ? templatesData.templates
+          : [];
+
+        if (fetched.length > 0) {
+          const mapped = fetched.map(mapApiTemplate);
+          setTemplates(mapped);
+          setSelectedTemplateId(mapped[0].id); // เลือกเทมเพลตแรกที่ได้จาก API อัตโนมัติ
+        }
+        // ถ้า API ไม่มีเทมเพลตเลย (fetched.length === 0) จะคงค่า DEFAULT_TEMPLATES ไว้ตามเดิม
+      } catch (error) {
+        console.error("Error fetching templates:", error);
+        // ดึงข้อมูลไม่สำเร็จ ก็ยังคงใช้ DEFAULT_TEMPLATES เป็น fallback ต่อไป ไม่ต้อง block การใช้งาน
+      } finally {
+        setLoadingTemplates(false);
+      }
+    };
+
+    // ⭐ ดึงรายชื่อผู้เข้าร่วม (ที่ payment_status = confirmed) มาเติมเป็นอีเมลอัตโนมัติ
+    // พร้อมเก็บสถานะ certificate ของแต่ละคนไว้ด้วย เพื่อใช้ทำ badge สีทึบ
+    const fetchEnrollmentEvent = async () => {
+      if (!event?.event_id) {
+        setLoadingEnrollments(false);
+        return;
+      }
+      setLoadingEnrollments(true);
+      try {
+        const enrollmentData = await enrollmentEvent_id(event.event_id);
+        console.log("Enrollment data for event:", enrollmentData);
+
+        // ⭐ รองรับทั้งกรณี enrollmentData เป็น array ตรงๆ และกรณี { data: [...] }
+        const list = Array.isArray(enrollmentData)
+          ? enrollmentData
+          : Array.isArray(enrollmentData?.data)
+            ? enrollmentData.data
+            : [];
+
+        if (list.length > 0) {
+          // ⭐ ใช้ email_address ของผู้เข้าร่วมโดยตรง (ไม่ใช่ user.email ซึ่งเป็นอีเมลของ user ที่ join มา)
+          const mapped = list.map((item) => ({
+            email: item.email_address || item.email,
+            certificate: item.certificate ?? null,
+          }));
+
+          // กันอีเมลซ้ำ (เผื่อ backend ส่งข้อมูลซ้ำมา) - อีเมลไหนซ้ำ ให้ยึดรายการหลังสุด
+          const uniqueMap = new Map();
+          mapped.forEach((m) => {
+            if (m.email) uniqueMap.set(m.email, m);
+          });
+
+          setEmails(Array.from(uniqueMap.values()));
+        }
+      } catch (error) {
+        console.error("Error fetching enrollment event:", error);
+      } finally {
+        setLoadingEnrollments(false);
+      }
+    };
+
+    fetchTemplates();
+    fetchEnrollmentEvent();
+  }, []);
+
   const handleAddEmail = () => {
     const value = inputEmail.trim();
     if (!value) return;
@@ -87,7 +185,7 @@ function Send_Certificate() {
       });
       return;
     }
-    if (emails.includes(value)) {
+    if (emails.some((e) => e.email === value)) {
       Swal.fire({
         icon: "info",
         title: "อีเมลซ้ำ",
@@ -97,26 +195,143 @@ function Send_Certificate() {
       return;
     }
 
-    setEmails((prev) => [...prev, value]);
+    // ⭐ อีเมลที่พิมพ์เองยังไม่มีใบ certificate -> certificate: null
+    setEmails((prev) => [...prev, { email: value, certificate: null }]);
     setInputEmail("");
   };
 
-  const handleAddTemplate = (file) => {
-    // TODO: ต่อ logic จริงตรงนี้ เช่น
-    // 1) อัปโหลดไฟล์ไป backend/R2
-    // 2) ได้ URL กลับมา แล้ว push เข้า CERTIFICATE_TEMPLATES (ถ้าเป็น state)
-    // 3) setSelectedTemplateId(newId) เพื่อเลือกอันใหม่ทันที
-    console.log("ไฟล์เทมเพลตใหม่:", file);
+  // ⭐ อัปโหลดเทมเพลตใหม่จริงผ่าน createUrlTemplate แล้วเพิ่มเข้าลิสต์ทันที
+  const handleAddTemplate = async (file) => {
+    try {
+      setAddingTemplate(true);
+      Swal.fire({
+        title: "กำลังอัปโหลดเทมเพลต...",
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
+
+      const base64Image = await fileToBase64(file);
+
+      const result = await createUrlTemplate({
+        image: base64Image,
+        fileName: file.name,
+        orderIndex: templates.length,
+      });
+
+      const created = result?.template || {};
+      const newTemplate = {
+        id: created.id ?? created.template_id ?? `tpl-${Date.now()}`,
+        name: created.name || file.name,
+        image: created.imageUrl || base64Image,
+      };
+
+      setTemplates((prev) => {
+        // ถ้าลิสต์ปัจจุบันยังเป็นแค่ DEFAULT_TEMPLATES (ยังไม่เคยมีเทมเพลตจริงจาก API)
+        // ให้แทนที่ด้วยเทมเพลตใหม่นี้เลย แทนที่จะต่อท้าย mock เดิม
+        const isStillDefault = prev.length === 1 && prev[0].id === "default";
+        return isStillDefault ? [newTemplate] : [...prev, newTemplate];
+      });
+      setSelectedTemplateId(newTemplate.id); // เลือกเทมเพลตใหม่ทันที
+
+      Swal.fire({
+        icon: "success",
+        title: "เพิ่มเทมเพลตสำเร็จ",
+        text: result?.message || "อัปโหลดเทมเพลตใหม่เรียบร้อยแล้ว",
+        confirmButtonColor: "#2C2D6D",
+      });
+    } catch (error) {
+      console.error("Failed to upload template:", error);
+      const serverMessage =
+        error.response?.data?.error || error.response?.data?.message;
+      Swal.fire({
+        icon: "error",
+        title: "อัปโหลดเทมเพลตไม่สำเร็จ",
+        text: serverMessage || "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+        confirmButtonColor: "#2C2D6D",
+      });
+    } finally {
+      setAddingTemplate(false);
+    }
   };
 
   const handleRemoveEmail = (target) => {
-    setEmails((prev) => prev.filter((e) => e !== target));
+    setEmails((prev) => prev.filter((e) => e.email !== target));
   };
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       handleAddEmail();
+    }
+  };
+
+  // ⭐ สร้างใบ Certificate (generate) สำหรับผู้เข้าร่วมที่ payment_status = confirmed
+  // แยกจากการ "ส่ง" (handleSend) — ปุ่มนี้ใช้เพื่อ generate ใบล่วงหน้าก่อนค่อยส่งอีเมลทีหลังก็ได้
+  const handleCreateCertificate = async () => {
+    if (!event?.event_id) {
+      Swal.fire({
+        icon: "warning",
+        title: "ไม่พบข้อมูลโครงการ",
+        text: "กรุณากลับไปเลือกโครงการอีกครั้ง",
+        confirmButtonColor: "#2C2D6D",
+      });
+      return;
+    }
+
+    const confirmResult = await Swal.fire({
+      icon: "question",
+      title: "สร้างใบ Certificate?",
+      text: `ระบบจะสร้างใบ Certificate ให้ผู้เข้าร่วมที่ยืนยันแล้วทั้งหมด (${emails.length} คน) โดยใช้เทมเพลต "${selectedTemplate.name}"`,
+      showCancelButton: true,
+      confirmButtonText: "สร้างใบ",
+      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: "#2C2D6D",
+      cancelButtonColor: "#9CA3AF",
+    });
+
+    if (!confirmResult.isConfirmed) return;
+
+    try {
+      setCreating(true);
+      Swal.fire({
+        title: "กำลังสร้างใบ Certificate...",
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        },
+      });
+
+      const payload = {
+        event_id: event.event_id,
+        template_id: selectedTemplateId,
+      };
+      console.log("Create certificate payload:", payload);
+      // TODO: เชื่อมกับ API จริงสำหรับสร้างใบ certificate เช่น
+      const result = await createCertificate(payload);
+
+      Swal.fire({
+        icon: "success",
+        title: "สร้างใบสำเร็จ",
+        text: "สร้างใบ Certificate เรียบร้อยแล้ว",
+        confirmButtonColor: "#2C2D6D",
+      });
+
+      // TODO: หลังสร้างสำเร็จ ควรดึงข้อมูล enrollment ใหม่อีกครั้ง
+      // เพื่ออัปเดตสถานะ certificate ของแต่ละอีเมล (badge จะเปลี่ยนเป็นสีทึบอัตโนมัติ)
+    } catch (error) {
+      console.error("Failed to create certificate:", error);
+      const serverMessage =
+        error.response?.data?.error || error.response?.data?.message;
+      Swal.fire({
+        icon: "error",
+        title: "สร้างใบไม่สำเร็จ",
+        text: serverMessage || "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+        confirmButtonColor: "#2C2D6D",
+      });
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -137,7 +352,7 @@ function Send_Certificate() {
       const payload = {
         event_id: event?.event_id,
         template_id: selectedTemplateId,
-        emails,
+        emails: emails.map((e) => e.email), // ⭐ แปลงกลับเป็น array ของ string ก่อนส่ง
       };
 
       // await sendCertificate(payload);
@@ -221,81 +436,131 @@ function Send_Certificate() {
             <button
               type="button"
               onClick={() => addTemplateInputRef.current?.click()}
-              className="w-full flex flex-col items-center justify-center gap-2 p-2.5 rounded-2xl border-2 border-dashed border-gray-300 dark:border-zinc-700 text-center transition-all hover:border-[#2C2D6D] hover:bg-gray-50 dark:hover:border-amber-500 dark:hover:bg-zinc-800/50"
+              disabled={addingTemplate}
+              className="w-full flex flex-col items-center justify-center gap-2 p-2.5 rounded-2xl border-2 border-dashed border-gray-300 dark:border-zinc-700 text-center transition-all hover:border-[#2C2D6D] hover:bg-gray-50 dark:hover:border-amber-500 dark:hover:bg-zinc-800/50 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <div className="w-full aspect-[1.437/1] rounded-lg flex items-center justify-center bg-gray-50 dark:bg-zinc-800">
-                <svg
-                  className="w-8 h-8 text-gray-400 dark:text-zinc-500"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 4.5v15m7.5-7.5h-15"
-                  />
-                </svg>
+                {addingTemplate ? (
+                  <svg
+                    className="w-6 h-6 text-gray-400 dark:text-zinc-500 animate-spin"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                ) : (
+                  <svg
+                    className="w-8 h-8 text-gray-400 dark:text-zinc-500"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 4.5v15m7.5-7.5h-15"
+                    />
+                  </svg>
+                )}
               </div>
               <p className="text-sm sm:text-base font-bold leading-tight text-gray-500 dark:text-zinc-400">
-                เพิ่มเทมเพลตใหม่
+                {addingTemplate ? "กำลังอัปโหลด..." : "เพิ่มเทมเพลตใหม่"}
               </p>
             </button>
 
-            {/* รายการเทมเพลตที่มีอยู่ */}
-            {CERTIFICATE_TEMPLATES.map((tpl) => {
-              const isActive = tpl.id === selectedTemplateId;
-              return (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => setSelectedTemplateId(tpl.id)}
-                  className={`w-full flex flex-col items-center gap-2 p-2.5 rounded-2xl border-2 text-center transition-all relative ${
-                    isActive
-                      ? "border-[#2C2D6D] dark:border-amber-500 bg-[#2C2D6D]/5 dark:bg-amber-500/10 shadow-sm"
-                      : "border-gray-100 dark:border-zinc-800 hover:border-gray-300 dark:hover:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800/50"
-                  }`}
+            {/* ⭐ กำลังโหลดรายการเทมเพลตจาก API */}
+            {loadingTemplates && (
+              <div className="w-full flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border-2 border-dashed border-gray-100 dark:border-zinc-800 text-gray-400 dark:text-zinc-600">
+                <svg
+                  className="w-6 h-6 animate-spin"
+                  fill="none"
+                  viewBox="0 0 24 24"
                 >
-                  {/* ภาพย่อเทมเพลต (รูปจริง) */}
-                  <div className="w-full aspect-[1.437/1] rounded-lg overflow-hidden border border-gray-200 dark:border-zinc-700 relative bg-white dark:bg-zinc-800">
-                    <img
-                      src={tpl.image}
-                      alt={tpl.name}
-                      className="w-full h-full object-contain"
-                    />
-                    {isActive && (
-                      <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white dark:bg-zinc-900 flex items-center justify-center shadow">
-                        <svg
-                          className="w-3 h-3 text-[#2C2D6D] dark:text-amber-500"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="3"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="m4.5 12.75 6 6 9-13.5"
-                          />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-                  <p
-                    className={`text-sm sm:text-base font-bold leading-tight ${
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
+                <p className="text-xs font-medium">กำลังโหลดเทมเพลต...</p>
+              </div>
+            )}
+
+            {/* รายการเทมเพลตที่มีอยู่ */}
+            {!loadingTemplates &&
+              templates.map((tpl) => {
+                const isActive = tpl.id === selectedTemplateId;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => setSelectedTemplateId(tpl.id)}
+                    className={`w-full flex flex-col items-center gap-2 p-2.5 rounded-2xl border-2 text-center transition-all relative ${
                       isActive
-                        ? "text-[#2C2D6D] dark:text-amber-400"
-                        : "text-gray-600 dark:text-zinc-400"
+                        ? "border-[#2C2D6D] dark:border-amber-500 bg-[#2C2D6D]/5 dark:bg-amber-500/10 shadow-sm"
+                        : "border-gray-100 dark:border-zinc-800 hover:border-gray-300 dark:hover:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800/50"
                     }`}
                   >
-                    {tpl.name}
-                  </p>
-                </button>
-              );
-            })}
+                    {/* ภาพย่อเทมเพลต (รูปจริง) */}
+                    <div className="w-full aspect-[1.437/1] rounded-lg overflow-hidden border border-gray-200 dark:border-zinc-700 relative bg-white dark:bg-zinc-800">
+                      <img
+                        src={tpl.image}
+                        alt={tpl.name}
+                        className="w-full h-full object-contain"
+                      />
+                      {isActive && (
+                        <div className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white dark:bg-zinc-900 flex items-center justify-center shadow">
+                          <svg
+                            className="w-3 h-3 text-[#2C2D6D] dark:text-amber-500"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="m4.5 12.75 6 6 9-13.5"
+                            />
+                          </svg>
+                        </div>
+                      )}
+                    </div>
+                    <p
+                      className={`text-sm sm:text-base font-bold leading-tight ${
+                        isActive
+                          ? "text-[#2C2D6D] dark:text-amber-400"
+                          : "text-gray-600 dark:text-zinc-400"
+                      }`}
+                    >
+                      {tpl.name}
+                    </p>
+                  </button>
+                );
+              })}
 
-            {/* หมายเหตุ: ตอนนี้มีเทมเพลตเดียว หากมีเพิ่มในอนาคตให้เติมเข้า CERTIFICATE_TEMPLATES ด้านบนได้เลย */}
+            {/* หมายเหตุ: เทมเพลตใหม่ที่อัปโหลดจะถูกเพิ่มเข้ามาในลิสต์นี้อัตโนมัติ */}
           </div>
 
           {/* กล่องที่ 2: Preview ใบ Certificate ขนาดใหญ่ (ใช้รูปเทมเพลตจริงเป็นพื้นหลัง) */}
@@ -393,15 +658,47 @@ function Send_Certificate() {
                 รายชื่ออีเมลผู้รับ
               </h2>
             </div>
-            <span className="text-sm font-bold text-[#2C2D6D] dark:text-amber-500 bg-[#2C2D6D]/5 dark:bg-zinc-800 px-3 py-1 rounded-full">
-              {emails.length} อีเมล
-            </span>
+            <div className="flex items-center gap-2">
+              {/* ⭐ คำอธิบายสี badge */}
+              <span className="hidden sm:inline-flex items-center gap-1 text-xs text-gray-400 dark:text-zinc-500">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#2C2D6D] dark:bg-amber-500"></span>
+                มีใบแล้ว
+              </span>
+              <span className="text-sm font-bold text-[#2C2D6D] dark:text-amber-500 bg-[#2C2D6D]/5 dark:bg-zinc-800 px-3 py-1 rounded-full">
+                {emails.length} อีเมล
+              </span>
+            </div>
           </div>
 
           <div className="p-6">
             {/* ช่องใหญ่แสดงรายการอีเมล */}
             <div className="min-h-[180px] max-h-[320px] overflow-y-auto rounded-2xl border-2 border-dashed border-gray-200 dark:border-zinc-700 bg-[#F8FAFC] dark:bg-zinc-950/50 p-4">
-              {emails.length === 0 ? (
+              {loadingEnrollments ? (
+                <div className="h-[148px] flex flex-col items-center justify-center text-center text-gray-400 dark:text-zinc-600">
+                  <svg
+                    className="w-6 h-6 animate-spin mb-2"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    />
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+                    />
+                  </svg>
+                  <p className="text-sm font-medium">
+                    กำลังโหลดรายชื่อผู้เข้าร่วม...
+                  </p>
+                </div>
+              ) : emails.length === 0 ? (
                 <div className="h-[148px] flex flex-col items-center justify-center text-center text-gray-400 dark:text-zinc-600">
                   <svg
                     className="w-10 h-10 mb-2"
@@ -421,33 +718,52 @@ function Send_Certificate() {
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {emails.map((email) => (
-                    <span
-                      key={email}
-                      className="inline-flex items-center gap-2 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-[#2C2D6D] dark:text-zinc-200 text-sm font-medium pl-3 pr-2 py-1.5 rounded-full shadow-sm"
-                    >
-                      {email}
-                      <button
-                        onClick={() => handleRemoveEmail(email)}
-                        className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-500/20 text-gray-400 hover:text-rose-500 transition-colors"
-                        aria-label="ลบอีเมล"
+                  {emails.map((item) => {
+                    // ⭐ certificate ไม่เป็น null -> แสดง badge สีทึบ (มีใบ certificate แล้ว)
+                    const hasCertificate =
+                      item.certificate !== null &&
+                      item.certificate !== undefined;
+                    return (
+                      <span
+                        key={item.email}
+                        title={
+                          hasCertificate
+                            ? "มีใบ Certificate แล้ว"
+                            : "ยังไม่มีใบ Certificate"
+                        }
+                        className={`inline-flex items-center gap-2 text-sm font-medium pl-3 pr-2 py-1.5 rounded-full shadow-sm border transition-colors ${
+                          hasCertificate
+                            ? "bg-[#2C2D6D] dark:bg-amber-500 border-[#2C2D6D] dark:border-amber-500 text-white dark:text-zinc-900"
+                            : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-[#2C2D6D] dark:text-zinc-200"
+                        }`}
                       >
-                        <svg
-                          className="w-3.5 h-3.5"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          viewBox="0 0 24 24"
+                        {item.email}
+                        <button
+                          onClick={() => handleRemoveEmail(item.email)}
+                          className={`w-5 h-5 flex items-center justify-center rounded-full transition-colors ${
+                            hasCertificate
+                              ? "hover:bg-white/20 text-white/80 hover:text-white"
+                              : "hover:bg-rose-100 dark:hover:bg-rose-500/20 text-gray-400 hover:text-rose-500"
+                          }`}
+                          aria-label="ลบอีเมล"
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M6 18 18 6M6 6l12 12"
-                          />
-                        </svg>
-                      </button>
-                    </span>
-                  ))}
+                          <svg
+                            className="w-3.5 h-3.5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              d="M6 18 18 6M6 6l12 12"
+                            />
+                          </svg>
+                        </button>
+                      </span>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -500,7 +816,7 @@ function Send_Certificate() {
           </div>
         </div>
 
-        {/* ===== ส่วนที่ 3: ปุ่มส่ง ===== */}
+        {/* ===== ส่วนที่ 3: ปุ่มสร้างใบ / ส่งใบ ===== */}
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3">
           <button
             onClick={() => navigate(-1)}
@@ -508,6 +824,56 @@ function Send_Certificate() {
           >
             ยกเลิก
           </button>
+
+          {/* ⭐ ปุ่มสร้างใบ Certificate - อยู่ข้างปุ่มส่ง (ใช้สีขอบ/ตัวอักษร ไม่ทึบ เพื่อแยกลำดับความสำคัญจากปุ่มส่ง) */}
+          <button
+            onClick={handleCreateCertificate}
+            disabled={creating || loadingTemplates || loadingEnrollments}
+            className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white dark:bg-zinc-800 border-2 border-[#2C2D6D] dark:border-amber-500 text-[#2C2D6D] dark:text-amber-500 hover:bg-[#2C2D6D]/5 dark:hover:bg-amber-500/10 font-bold px-8 py-3.5 rounded-2xl transition-colors active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {creating ? (
+              <>
+                <svg
+                  className="w-5 h-5 animate-spin"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 0 1 8-8V0C5.373 0 0 5.373 0 12h4z"
+                  />
+                </svg>
+                กำลังสร้าง...
+              </>
+            ) : (
+              <>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M12 4.5v15m7.5-7.5h-15"
+                  />
+                </svg>
+                สร้างใบ Certificate
+              </>
+            )}
+          </button>
+
           <button
             onClick={handleSend}
             disabled={sending || emails.length === 0}
