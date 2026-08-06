@@ -6,6 +6,15 @@ import { createEnrollment } from "../../function/enrollment";
 // ==== useAuth =====
 import { useAuth } from "../../context/AuthContext";
 
+// แปลงไฟล์รูปเป็น base64 data URL (ใช้ตอนอัปโหลดสลิปการโอนเงิน)
+const fileToBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
 function Regis_Forms() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -29,7 +38,8 @@ function Regis_Forms() {
     professional_license: "",
     billing_info: "",
     additional_comments: "",
-    slip_url: "https://example.com/cover.jpg",
+    slip_image: null, // <-- base64 ของไฟล์สลิป (แทน slip_url เดิม)
+    slip_fileName: "", // <-- ชื่อไฟล์ต้นฉบับ ใช้ตอน save ฝั่ง backend
     event_onlinemeet: items?.event_onlinemeet || "",
     event_link: items?.event_link || "",
     event_lecturer: items?.event_lecturer || "",
@@ -69,14 +79,27 @@ function Regis_Forms() {
     setIsLocked((prev) => ({ ...prev, [field]: !prev[field] }));
   };
 
-  const handleFileChange = (e) => {
+  // ⭐ แปลงไฟล์สลิปที่เลือกเป็น base64 แล้วเก็บลง formData (แทนการ hardcode slip_url เดิม)
+  const handleFileChange = async (e) => {
     const file = e.target.files[0];
-    if (file) {
+    if (!file) return;
+
+    try {
+      const base64Image = await fileToBase64(file);
       setFormData((prev) => ({
         ...prev,
-        slip_url: "https://example.com/cover.jpg",
+        slip_image: base64Image,
+        slip_fileName: file.name,
       }));
       setPreviewImage(URL.createObjectURL(file));
+    } catch (error) {
+      console.error("Error converting slip image:", error);
+      Swal.fire({
+        icon: "error",
+        title: "อัปโหลดไม่สำเร็จ",
+        text: "ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองใหม่อีกครั้ง",
+        confirmButtonColor: "#AA832D",
+      });
     }
   };
 

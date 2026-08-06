@@ -5,13 +5,12 @@ import template from "../../../assets/template/template.png";
 import SarabunRegular from "../../../assets/template/fonts/Sarabun-Regular.ttf";
 import SarabunSemiBold from "../../../assets/template/fonts/Sarabun-SemiBold.ttf";
 import SarabunBold from "../../../assets/template/fonts/Sarabun-Bold.ttf";
-// สมมติฟังก์ชันยิง API สำหรับส่ง/สร้างใบ Certificate (ปรับ path/ชื่อฟังก์ชันตามจริงของคุณ)
-// import { sendCertificate, createCertificate } from "../../../function/event";
 import {
   createUrlTemplate,
   getTemplate,
   enrollmentEvent_id,
   createCertificate,
+  sendCertificate,
 } from "../../../function/certificate";
 
 // ===== เทมเพลตสำรอง (fallback) กรณีดึงจาก API ไม่ได้ หรือยังไม่มีเทมเพลตใน database เลย =====
@@ -81,8 +80,8 @@ function Send_Certificate() {
 
   // ⭐ emails ตอนนี้เป็น array ของ object { email, certificate }
   // certificate !== null -> แสดง badge เป็นสีทึบ (มีใบ certificate แล้ว)
+  // รายชื่อนี้มาจากการดึง enrollment อัตโนมัติเท่านั้น (ปิดช่องกรอกอีเมลเองแล้ว)
   const [emails, setEmails] = useState([]);
-  const [inputEmail, setInputEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [creating, setCreating] = useState(false); // ⭐ สถานะกำลังสร้างใบ certificate
   const [addingTemplate, setAddingTemplate] = useState(false); // ⭐ สถานะกำลังอัปโหลดเทมเพลตใหม่
@@ -99,9 +98,6 @@ function Send_Certificate() {
   const dateLine = event?.event_date || "-";
   const ptceu = Number(event?.event_score ?? 0);
   const codeLine = `รหัสกิจกรรม ${event?.event_id || "-"} หน่วยคะแนนการศึกษาต่อเนื่องที่ได้รับ PTCEU ${ptceu}`;
-
-  const isValidEmail = (email) =>
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   // ⭐ โหลดรายการเทมเพลตจริงจาก API + รายชื่อผู้เข้าร่วม (อีเมล) ตอนเข้าหน้า
   useEffect(() => {
@@ -172,34 +168,6 @@ function Send_Certificate() {
     fetchEnrollmentEvent();
   }, []);
 
-  const handleAddEmail = () => {
-    const value = inputEmail.trim();
-    if (!value) return;
-
-    if (!isValidEmail(value)) {
-      Swal.fire({
-        icon: "warning",
-        title: "อีเมลไม่ถูกต้อง",
-        text: "กรุณากรอกอีเมลให้ถูกรูปแบบ",
-        confirmButtonColor: "#2C2D6D",
-      });
-      return;
-    }
-    if (emails.some((e) => e.email === value)) {
-      Swal.fire({
-        icon: "info",
-        title: "อีเมลซ้ำ",
-        text: "อีเมลนี้ถูกเพิ่มไว้แล้ว",
-        confirmButtonColor: "#2C2D6D",
-      });
-      return;
-    }
-
-    // ⭐ อีเมลที่พิมพ์เองยังไม่มีใบ certificate -> certificate: null
-    setEmails((prev) => [...prev, { email: value, certificate: null }]);
-    setInputEmail("");
-  };
-
   // ⭐ อัปโหลดเทมเพลตใหม่จริงผ่าน createUrlTemplate แล้วเพิ่มเข้าลิสต์ทันที
   const handleAddTemplate = async (file) => {
     try {
@@ -256,17 +224,6 @@ function Send_Certificate() {
     }
   };
 
-  const handleRemoveEmail = (target) => {
-    setEmails((prev) => prev.filter((e) => e.email !== target));
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter" || e.key === ",") {
-      e.preventDefault();
-      handleAddEmail();
-    }
-  };
-
   // ⭐ สร้างใบ Certificate (generate) สำหรับผู้เข้าร่วมที่ payment_status = confirmed
   // แยกจากการ "ส่ง" (handleSend) — ปุ่มนี้ใช้เพื่อ generate ใบล่วงหน้าก่อนค่อยส่งอีเมลทีหลังก็ได้
   const handleCreateCertificate = async () => {
@@ -308,13 +265,12 @@ function Send_Certificate() {
         template_id: selectedTemplateId,
       };
       console.log("Create certificate payload:", payload);
-      // TODO: เชื่อมกับ API จริงสำหรับสร้างใบ certificate เช่น
       const result = await createCertificate(payload);
 
       Swal.fire({
         icon: "success",
         title: "สร้างใบสำเร็จ",
-        text: "สร้างใบ Certificate เรียบร้อยแล้ว",
+        text: result?.message || "สร้างใบ Certificate เรียบร้อยแล้ว",
         confirmButtonColor: "#2C2D6D",
       });
 
@@ -340,7 +296,7 @@ function Send_Certificate() {
       Swal.fire({
         icon: "warning",
         title: "ยังไม่มีอีเมล",
-        text: "กรุณาเพิ่มอีเมลผู้รับอย่างน้อย 1 รายการ",
+        text: "ไม่พบผู้เข้าร่วมที่มีอีเมลสำหรับโครงการนี้",
         confirmButtonColor: "#2C2D6D",
       });
       return;
@@ -351,25 +307,53 @@ function Send_Certificate() {
 
       const payload = {
         event_id: event?.event_id,
-        template_id: selectedTemplateId,
-        emails: emails.map((e) => e.email), // ⭐ แปลงกลับเป็น array ของ string ก่อนส่ง
       };
 
-      // await sendCertificate(payload);
+      const result = await sendCertificate(payload);
 
-      Swal.fire({
-        icon: "success",
-        title: "ส่งสำเร็จ",
-        text: `ส่งใบ Certificate ไปยัง ${emails.length} อีเมลแล้ว`,
-        confirmButtonColor: "#2C2D6D",
-      });
-      setEmails([]);
+      // ⭐ ข้อมูลจริงจาก backend: sentEmails, successCount, failedCount, failed
+      const sentEmails = result?.sentEmails || [];
+      const successCount = result?.successCount ?? sentEmails.length;
+      const failedCount = result?.failedCount ?? 0;
+      const failedList = result?.failed || [];
+
+      // ⭐ ลบออกจากลิสต์เฉพาะอีเมลที่ส่งสำเร็จจริงเท่านั้น
+      // อีเมลที่ fail จะยังค้างอยู่ในลิสต์ให้กดส่งซ้ำได้
+      setEmails((prev) =>
+        prev.filter((item) => !sentEmails.includes(item.email)),
+      );
+
+      if (failedCount === 0) {
+        Swal.fire({
+          icon: "success",
+          title: "ส่งสำเร็จ",
+          text: `ส่งใบ Certificate ไปยัง ${successCount} อีเมลแล้ว`,
+          confirmButtonColor: "#2C2D6D",
+        });
+      } else {
+        // ⭐ ส่งสำเร็จบางส่วน แจ้งเตือนแบบละเอียดว่าใครส่งไม่สำเร็จบ้าง
+        const failedEmailsText = failedList
+          .map((f) => f.email)
+          .filter(Boolean)
+          .join(", ");
+
+        Swal.fire({
+          icon: "warning",
+          title: "ส่งสำเร็จบางส่วน",
+          html: `ส่งสำเร็จ <b>${successCount}</b> อีเมล<br/>ส่งไม่สำเร็จ <b>${failedCount}</b> อีเมล${
+            failedEmailsText ? `<br/><br/>${failedEmailsText}` : ""
+          }`,
+          confirmButtonColor: "#2C2D6D",
+        });
+      }
     } catch (error) {
       console.error("Failed to send certificate:", error);
+      const serverMessage =
+        error.response?.data?.message || error.response?.data?.error;
       Swal.fire({
         icon: "error",
         title: "ส่งไม่สำเร็จ",
-        text: "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+        text: serverMessage || "เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
         confirmButtonColor: "#2C2D6D",
       });
     } finally {
@@ -649,7 +633,7 @@ function Send_Certificate() {
           </div>
         </div>
 
-        {/* ===== ส่วนที่ 2: รายชื่ออีเมลผู้รับ ===== */}
+        {/* ===== ส่วนที่ 2: รายชื่ออีเมลผู้รับ (ดึงอัตโนมัติจาก enrollment เท่านั้น) ===== */}
         <div className="bg-white dark:bg-zinc-900 rounded-3xl shadow-sm border border-gray-100 dark:border-zinc-800 overflow-hidden mb-6">
           <div className="flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-100 dark:border-zinc-800">
             <div className="flex items-center gap-2">
@@ -713,8 +697,9 @@ function Send_Certificate() {
                       d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"
                     />
                   </svg>
-                  <p className="text-sm font-medium">ยังไม่มีอีเมล</p>
-                  <p className="text-xs mt-0.5">เพิ่มอีเมลได้ที่ช่องด้านล่าง</p>
+                  <p className="text-sm font-medium">
+                    ไม่พบผู้เข้าร่วมที่มีอีเมลสำหรับโครงการนี้
+                  </p>
                 </div>
               ) : (
                 <div className="flex flex-wrap gap-2">
@@ -731,87 +716,18 @@ function Send_Certificate() {
                             ? "มีใบ Certificate แล้ว"
                             : "ยังไม่มีใบ Certificate"
                         }
-                        className={`inline-flex items-center gap-2 text-sm font-medium pl-3 pr-2 py-1.5 rounded-full shadow-sm border transition-colors ${
+                        className={`inline-flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-full shadow-sm border transition-colors ${
                           hasCertificate
                             ? "bg-[#2C2D6D] dark:bg-amber-500 border-[#2C2D6D] dark:border-amber-500 text-white dark:text-zinc-900"
                             : "bg-white dark:bg-zinc-800 border-gray-200 dark:border-zinc-700 text-[#2C2D6D] dark:text-zinc-200"
                         }`}
                       >
                         {item.email}
-                        <button
-                          onClick={() => handleRemoveEmail(item.email)}
-                          className={`w-5 h-5 flex items-center justify-center rounded-full transition-colors ${
-                            hasCertificate
-                              ? "hover:bg-white/20 text-white/80 hover:text-white"
-                              : "hover:bg-rose-100 dark:hover:bg-rose-500/20 text-gray-400 hover:text-rose-500"
-                          }`}
-                          aria-label="ลบอีเมล"
-                        >
-                          <svg
-                            className="w-3.5 h-3.5"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="M6 18 18 6M6 6l12 12"
-                            />
-                          </svg>
-                        </button>
                       </span>
                     );
                   })}
                 </div>
               )}
-            </div>
-
-            {/* ช่องเล็กด้านล่างสำหรับกรอกอีเมล */}
-            <div className="flex flex-col sm:flex-row gap-3 mt-4">
-              <div className="relative flex-1">
-                <svg
-                  className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75"
-                  />
-                </svg>
-                <input
-                  type="email"
-                  value={inputEmail}
-                  onChange={(e) => setInputEmail(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  placeholder="กรอกอีเมล แล้วกด Enter หรือปุ่มเพิ่ม"
-                  className="w-full pl-12 pr-4 py-3 rounded-2xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[#2C2D6D] dark:text-zinc-100 placeholder:text-gray-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#DFAE25] transition"
-                />
-              </div>
-              <button
-                onClick={handleAddEmail}
-                className="flex items-center justify-center gap-2 bg-[#AA832D] hover:bg-[#8f6d24] dark:bg-amber-500 dark:hover:bg-amber-600 text-white dark:text-zinc-900 font-bold px-6 py-3 rounded-2xl transition-colors active:scale-[0.98] whitespace-nowrap"
-              >
-                <svg
-                  className="w-5 h-5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M12 4.5v15m7.5-7.5h-15"
-                  />
-                </svg>
-                เพิ่มอีเมล
-              </button>
             </div>
           </div>
         </div>

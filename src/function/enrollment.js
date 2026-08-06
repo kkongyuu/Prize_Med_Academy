@@ -1,4 +1,4 @@
-import { api } from "./api";
+import { api, api_product } from "./api";
 import { getAuthHeader, withAuthRetry } from "../context/auth";
 
 export const createEnrollment = async (event_id, enrollmentData) => {
