@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /manage
+Disallow: /profile
+Disallow: /Changepassword
+Disallow: /find_enroll
+Disallow: /regis_forms
+Disallow: /ListEvaluations
+Disallow: /Form_evaluation
+Disallow: /promote/
+Disallow: /certificate/
+
+Sitemap: https://prizemedacademy.com/sitemap.xml

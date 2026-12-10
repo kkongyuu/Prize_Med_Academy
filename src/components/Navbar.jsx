@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import Logo from "../assets/img/logo/logoNOBG.png";
+import Logo from "../assets/img/logo/logoNOBG.webp";
 import { useState } from "react";
 // เพิ่ม ClipboardCheck เข้ามาใช้เป็นไอคอนแบบประเมิน
 import { Menu, X, LogIn, Home, BookOpen, ClipboardCheck } from "lucide-react";

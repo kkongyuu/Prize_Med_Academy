@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
-import template from "../../../assets/template/template.png";
+import template from "../../../assets/template/template.webp";
 import SarabunRegular from "../../../assets/template/fonts/Sarabun-Regular.ttf";
 import SarabunSemiBold from "../../../assets/template/fonts/Sarabun-SemiBold.ttf";
 import SarabunBold from "../../../assets/template/fonts/Sarabun-Bold.ttf";
@@ -558,7 +558,7 @@ function Send_Certificate() {
 
             <div className="p-5 lg:p-10 flex items-center justify-center bg-[#F8FAFC] dark:bg-zinc-950/40 min-h-[420px]">
               {/* หมายเหตุ: ตำแหน่ง top % ของแต่ละข้อความด้านล่าง อิงจากตัวอย่างใบจริงที่ backend สร้าง
-                  (recipient / เรื่อง / วันที่ / รหัสกิจกรรม) ถ้า template.png จริงมีการจัดวางต่างไปเล็กน้อย
+                  (recipient / เรื่อง / วันที่ / รหัสกิจกรรม) ถ้า template.webp จริงมีการจัดวางต่างไปเล็กน้อย
                   ให้ปรับตัวเลข top เหล่านี้ให้ตรงได้เลย */}
               <div className="w-full max-w-4xl aspect-[1.437/1] relative rounded-2xl overflow-hidden shadow-xl border border-gray-200 dark:border-zinc-800 bg-white">
                 {/* โหลดฟอนต์ Sarabun เฉพาะสำหรับข้อความบนใบ Certificate */}
@@ -623,10 +623,10 @@ function Send_Certificate() {
 
             <p className="px-6 pb-5 text-xs text-gray-400 dark:text-zinc-500 italic">
               * ตำแหน่งข้อความ (top %) เป็นค่าประมาณจากตัวอย่างใบจริง
-              ปรับให้ตรงเป๊ะกับ template.png ได้ตามต้องการ — โลโก้ /
+              ปรับให้ตรงเป๊ะกับ template.webp ได้ตามต้องการ — โลโก้ /
               "ขอมอบประกาศนียบัตรนี้เพื่อแสดงว่า" /
               "ได้ผ่านการอบรมเชิงปฏิบัติการ" / ลายเซ็น / ตรา
-              เป็นส่วนที่ฝังอยู่ในรูป template.png อยู่แล้ว ไม่ต้องวาดซ้ำ ·
+              เป็นส่วนที่ฝังอยู่ในรูป template.webp อยู่แล้ว ไม่ต้องวาดซ้ำ ·
               ข้อความทั้งหมดใช้ฟอนต์ Sarabun (Bold สำหรับชื่อผู้เข้าร่วม,
               SemiBold สำหรับเรื่อง, Regular สำหรับวันที่และรหัสกิจกรรม)
             </p>
