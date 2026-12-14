@@ -6,6 +6,7 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 // ===== component =====
 import Navbar from "./components/Navbar";
 import Banner from "./components/Banner";
+import Footer from "./components/Footer"; // ➕ Footer
 
 // === page ===
 import Home from "./page/home";
@@ -27,6 +28,7 @@ import ForgetPassword from "./components/forgetpass";
 import ChangePassword from "./components/profile/change_pass";
 import Promote_page from "./components/Manage/promote/promote_page";
 import Send_Certificate from "./components/Manage/promote/send_certificate";
+import SitemapPage from "./page/sitemap"; // ➕ หน้า Sitemap
 
 // ==== wrapper ===
 import PublicRoute from "./warppers/PubilcRoute.jsx";
@@ -100,6 +102,16 @@ function App() {
             element={
               <UserRoute>
                 <FindEnrollment />
+              </UserRoute>
+            }
+          />
+
+          {/* ➕ Sitemap: เข้าได้เฉพาะผู้ใช้ที่ login แล้ว */}
+          <Route
+            path="/sitemap"
+            element={
+              <UserRoute>
+                <SitemapPage />
               </UserRoute>
             }
           />
@@ -192,6 +204,9 @@ function App() {
           />
           {/* </Route> */}
         </Routes>
+
+        {/* ➕ Footer แสดงทุกหน้า (อยู่ใน BrowserRouter และ AuthProvider จึงใช้ Link/useAuth ได้) */}
+        <Footer />
       </BrowserRouter>
     </AuthProvider>
   );

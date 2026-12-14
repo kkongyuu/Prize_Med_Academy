@@ -7,6 +7,20 @@ import { getEvaluation } from "../../../function/event";
 // นำเข้าไอคอนเพื่อความสวยงามและเข้าใจง่าย
 import { ClipboardCheck, Calendar, MapPin, ArrowRight } from "lucide-react";
 
+// แจ้งเตือนเบาๆ มุมขวาล่าง (toast) ไม่บังหน้าจอ ใช้เมื่อดึงแบบประเมินไม่ได้ (API มีปัญหา/ไม่มีข้อมูล)
+// ไม่ใช้ modal และไม่ใช้ไอคอนผิดพลาด เพื่อไม่ให้ผู้ใช้ตกใจ
+const showNoEvaluationToast = () => {
+  Swal.fire({
+    toast: true,
+    position: "bottom-end",
+    icon: "info",
+    title: "ยังไม่มีแบบประเมินในตอนนี้",
+    showConfirmButton: false,
+    timer: 4000,
+    timerProgressBar: true,
+  });
+};
+
 function List_Evaluation() {
   const navigate = useNavigate();
 
@@ -57,10 +71,17 @@ function List_Evaluation() {
             filtered,
           );
           setCompletedEvaluations(filtered);
+        } else {
+          // API ตอบกลับมาแต่ไม่มีข้อมูลแบบประเมิน
+          setCompletedEvaluations([]);
+          showNoEvaluationToast();
         }
       } catch (error) {
+        // API มีปัญหา/ดึงข้อมูลไม่ได้: เก็บรายละเอียดไว้ใน console สำหรับนักพัฒนา
+        // ส่วนผู้ใช้เห็นแค่ข้อความเบาๆ มุมขวาล่าง และหน้าแสดงสถานะ "ยังไม่มีแบบประเมิน"
         console.error("Error fetching evaluations:", error);
-        Swal.fire("ข้อผิดพลาด", "ไม่สามารถดึงข้อมูลแบบประเมินได้", "error");
+        setCompletedEvaluations([]);
+        showNoEvaluationToast();
       } finally {
         setLoading(false);
       }
