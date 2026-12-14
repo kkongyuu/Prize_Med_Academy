@@ -6,7 +6,7 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 // ===== component =====
 import Navbar from "./components/Navbar";
 import Banner from "./components/Banner";
-import Footer from "./components/Footer"; // ➕ Footer
+import Footer from "./components/footer"; // ➕ Footer
 
 // === page ===
 import Home from "./page/home";
